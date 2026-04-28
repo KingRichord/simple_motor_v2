@@ -4,9 +4,10 @@ BLDCMotor motor = BLDCMotor(7);   // 极对数
 BLDCDriver3PWM driver = BLDCDriver3PWM(35,34,33);
 
 MagneticSensorI2C sensor = MagneticSensorI2C(AS5600_I2C);  //SPI接口和I2C接口，打开一个屏蔽一个即可
-LowsideCurrentSense current_sense = LowsideCurrentSense(0.005, 10, 2, 3, 4);
+LowsideCurrentSense current_sense = LowsideCurrentSense(0.005, 50, 2, 3, 4);
 
 Commander command = Commander(Serial);
+void onMotor(char* cmd){ command.motor(&motor, cmd); }
 void doTarget(char* cmd){ command.scalar(&motor.target, cmd); }  //只接收目标值
 void scanI2C() {
   Serial.println("Scanning...");
@@ -78,6 +79,7 @@ void setup() {
 
   motor.initFOC();
   motor.target = 0;
+  command.add('M', onMotor, (char *)"motor");   //与studio交互的配置2共3处
   command.add('T', doTarget,(char *)"target");  //接收电机的运动指令
   Serial.println("Motor ready,Current Control Low_side Mode.");
 
@@ -95,6 +97,7 @@ void loop() {
   // 相电流检测检测
   motor.loopFOC();
   motor.move();
+  motor.monitor();
     // PhaseCurrent_s currents = current_sense.getPhaseCurrents();
     // Serial.print(currents.a*1000); // milli Amps
     // Serial.print("\t");
